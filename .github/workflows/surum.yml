@@ -1,0 +1,25 @@
+# v1.0.0 gibi bir etiket gönderilince depodaki Patiyuz.exe'yi Release olarak yayınlar.
+name: Sürüm yayınla
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  yayinla:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Release oluştur
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > notlar.md <<'SON'
+          **Patiyuz.exe** dosyasını indir ve çift tıkla, kurulum istemez. Tekrar çift tıklayınca kapanır.
+
+          - Sağ, üst ve alt kenarda üç ada: çeviri, ekran görüntüsü, müzik, görev çubuğu
+          - Şarkının ritmine göre çalan DJ Pati
+          - Windows 11 için. Dosya imzalı olmadığından Windows ilk açılışta uyarı gösterebilir.
+          - Dinleme modunda yanıp sönen ışıklar var, ışığa duyarlıysan açma.
+          SON
+          gh release create "$GITHUB_REF_NAME" Patiyuz.exe --title "Patiyüz ${GITHUB_REF_NAME#v}" --notes-file notlar.md --verify-tag
