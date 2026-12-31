@@ -1,6 +1,7 @@
 *.exe
 !/Patiyuz.exe
 *.ico
+!/Kenar Ada/kaynak/pati.ico
 __pycache__/
 desktop.ini
 Thumbs.db
