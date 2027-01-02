@@ -1,4 +1,4 @@
-// Kenar Ada: imleç ekranın sağ kenarına gelince açılan araç çubuğu.
+﻿// Kenar Ada: imleç ekranın sağ kenarına gelince açılan araç çubuğu.
 using System;
 using System.Collections.Generic;
 using System.Collections.Specialized;
@@ -882,6 +882,24 @@ static class Program
             if (gelistirme && a[1].EndsWith("kapan")) { u.Startup += async delegate { await Ada.Kapan(); }; u.Run(); return; }
             // Gerçekten çalan sesle tüm sahne: Pati'nin hareketi bas barlarını kaç kare geriden, ne kadar benzer izliyor.
             if (gelistirme && a[1].EndsWith("gercek")) { u.Startup += async delegate { await Ada.Gercek(a[1]); }; u.Run(); return; }
+            // Dinleme modunu 65 saniye açık tutar, her 5 saniyede .NET'in elindeki belleği yazar; 10. saniyede bir patlama tetikler.
+            if (gelistirme && a[1].EndsWith("bellek")) { u.Startup += async delegate { var dn = new Dinleme(true); dn.Basla(IntPtr.Zero); var s = new StringBuilder(); for (int i = 1; i <= 13; i++) { await Task.Delay(5000); if (i == 2) dn.Patlat(); s.AppendLine(i * 5 + " " + GC.GetTotalMemory(i == 13) / 1048576); File.WriteAllText(a[1] + ".txt", s.ToString()); } dn.Bitir(); u.Shutdown(); }; u.Run(); return; }
+            // Ses panelini ritim dinleyicisi çalışırken yüzlerce kez kurar; yakalanıp gizlenenler dahil her hatayı yazar.
+            if (gelistirme && a[1].EndsWith("ses"))
+            {
+                var hl = new Dictionary<string, int>(); AppDomain.CurrentDomain.FirstChanceException += (o, e) => { var q = e.Exception.GetType().Name + " 0x" + e.Exception.HResult.ToString("X8") + " " + e.Exception.Message + "\n" + e.Exception.StackTrace; lock (hl) { int n; hl.TryGetValue(q, out n); hl[q] = n + 1; } };
+                u.Startup += async delegate
+                {
+                    var al = new AltAda(true); al.Basla(); var d = new Dinleyici(); int tam = 0, eksik = 0; var w = System.Diagnostics.Stopwatch.StartNew(); long enUzun = 0;
+                    for (int i = 0; i < 400; i++)
+                    {
+                        if (i % 10 == 0) d.Ac(i % 20 == 0); if (i % 25 == 0) { GC.Collect(); GC.WaitForPendingFinalizers(); }
+                        long b = w.ElapsedMilliseconds; double v; bool m; bool iyi = false; try { iyi = SesYonet.Oku(out v, out m) && SesYonet.Cihazlar().Count > 0; var p = al.PanelYap("ses"); p.Left = -9000; p.Show(); await Task.Delay(20); p.Close(); } catch (Exception) { iyi = false; } if (iyi) tam++; else eksik++; enUzun = Math.Max(enUzun, w.ElapsedMilliseconds - b);
+                    }
+                    d.Ac(false); var s = new StringBuilder("tam=" + tam + " eksik=" + eksik + " en uzun acilis ms=" + enUzun + "\n"); lock (hl) foreach (var q in hl) s.AppendLine("x" + q.Value + " " + q.Key); File.WriteAllText(a[1] + ".txt", s.ToString()); u.Shutdown();
+                };
+                u.Run(); return;
+            }
             if (gelistirme && a[1].EndsWith("oku")) { u.Startup += async delegate { await Ada.Oku(a[1]); }; u.Run(); return; }
             if (gelistirme && a[1].EndsWith("hiz")) { u.Startup += async delegate { await Ada.Hiz(a[1]); }; u.Run(); return; }
             u.Startup += async delegate { if (gelistirme) await Ada.Onizle(a[1]); else { var ada = new Ada(); ada.Basla(); ThreadPool.RegisterWaitForSingleObject(kapan, (q, z) => ada.Dispatcher.BeginInvoke(new Action(ada.Cik)), null, -1, false); if (a.Length == 1 && a[0] == "--ayar") ada.AyarlariAc(); } };

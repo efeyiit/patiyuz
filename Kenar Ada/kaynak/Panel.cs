@@ -1,4 +1,4 @@
-// Alt adanın ses paneli ile Bluetooth ve arka plan uygulamaları paneli.
+﻿// Alt adanın ses paneli ile Bluetooth ve arka plan uygulamaları paneli.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -14,9 +14,11 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Radyo = Windows.Devices.Radios;
 
+// Windows ses nesnesi uygulama başına tektir. Panel ile ritim dinleyicisi onu ayrı türlerle açarsa biri ötekinin nesnesini tanımaz ve hata verir; ikisi de buradan alır.
+static class SesKapisi { public static object Ac() { return Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("BCDE0395-E52F-467C-8E3D-C4579291692E"))); } }
+
 static class SesYonet
 {
-    [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class Sayac { }
     [ComImport, Guid("870af99c-171d-4f9e-af0d-e63df40c2bc9")] class Ilke { }
     [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface ISayac { void EnumAudioEndpoints(int a, int d, out IListe l); [PreserveSig] int GetDefaultAudioEndpoint(int a, int r, out ICihaz c); }
     [ComImport, Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IListe { void GetCount(out int n); void Item(int i, out ICihaz c); }
@@ -36,9 +38,9 @@ static class SesYonet
     public class Uygulama { public string Yol, Ad; public List<IKisik> S = new List<IKisik>(); public bool Sistem; }
     static Guid bos = Guid.Empty;
 
-    static ICihaz Varsayilan() { ICihaz c; return ((ISayac)new Sayac()).GetDefaultAudioEndpoint(0, 1, out c) == 0 ? c : null; }
+    static ICihaz Varsayilan() { ICihaz c; return ((ISayac)SesKapisi.Ac()).GetDefaultAudioEndpoint(0, 1, out c) == 0 ? c : null; }
     static T Al<T>(ICihaz c) where T : class { var g = typeof(T).GUID; object o; c.Activate(ref g, 23, IntPtr.Zero, out o); return (T)o; }
-    public static bool Oku(out double ses, out bool kisik) { ses = 0; kisik = false; try { var c = Varsayilan(); if (c == null) return false; var s = Al<ISes>(c); float v; int m; s.GetMasterVolumeLevelScalar(out v); s.GetMute(out m); ses = v; kisik = m != 0; return true; } catch (COMException) { return false; } }
+    public static bool Oku(out double ses, out bool kisik) { ses = 0; kisik = false; try { var c = Varsayilan(); if (c == null) return false; var s = Al<ISes>(c); float v; int m; s.GetMasterVolumeLevelScalar(out v); s.GetMute(out m); ses = v; kisik = m != 0; return true; } catch (Exception) { return false; } }
     public static void Yaz(double v) { try { var s = Al<ISes>(Varsayilan()); s.SetMasterVolumeLevelScalar((float)Math.Max(0, Math.Min(1, v)), ref bos); if (v > 0) s.SetMute(0, ref bos); } catch (Exception) { } }
     public static void Kis(bool k) { try { Al<ISes>(Varsayilan()).SetMute(k ? 1 : 0, ref bos); } catch (Exception) { } }
 
@@ -46,10 +48,10 @@ static class SesYonet
     {
         var l = new List<Cihaz>(); try
         {
-            var v = Varsayilan(); string sec = null; if (v != null) v.GetId(out sec); IListe s; ((ISayac)new Sayac()).EnumAudioEndpoints(0, 1, out s); int n; s.GetCount(out n);
+            var v = Varsayilan(); string sec = null; if (v != null) v.GetId(out sec); IListe s; ((ISayac)SesKapisi.Ac()).EnumAudioEndpoints(0, 1, out s); int n; s.GetCount(out n);
             for (int i = 0; i < n; i++) { ICihaz c; s.Item(i, out c); string id; c.GetId(out id); IDepo d; c.OpenPropertyStore(0, out d); var k = new Anahtar { G = new Guid("a45c254e-df1c-4efd-8020-67d146a850e0"), P = 14 }; Deger z; d.GetValue(ref k, out z); l.Add(new Cihaz { Id = id, Ad = z.T == 31 ? Marshal.PtrToStringUni(z.P) : "Ses cihazı", Secili = id == sec }); if (z.T == 31) Marshal.FreeCoTaskMem(z.P); }
         }
-        catch (COMException) { }
+        catch (Exception) { }
         return l;
     }
 

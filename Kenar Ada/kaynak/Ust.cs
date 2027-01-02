@@ -1,4 +1,4 @@
-// Üst ada: müzik çalınca ekranın üst ortasında belirir, vuruşlarla hareket eder.
+﻿// Üst ada: müzik çalınca ekranın üst ortasında belirir, vuruşlarla hareket eder.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -110,7 +110,6 @@ class Ritim
 // Hoparlöre giden sesi dinler. Hiçbir şey kaydetmez.
 class Dinleyici
 {
-    [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class Sayac { }
     [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     interface ISayac { void _1(); [PreserveSig] int GetDefaultAudioEndpoint(int akis, int rol, out ICihaz c); }
     [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -135,12 +134,12 @@ class Dinleyici
     void Dongu()
     {
         var ben = Thread.CurrentThread;
-        while (acik && is_ == ben) { try { Dinle(ben); } catch (COMException) { } catch (InvalidCastException) { return; } if (acik) Thread.Sleep(1000); }
+        while (acik && is_ == ben) { try { Dinle(ben); } catch (Exception) { } if (acik) Thread.Sleep(1000); }
     }
 
     void Dinle(Thread ben)
     {
-        var s = (ISayac)new Sayac(); ICihaz c; if (s.GetDefaultAudioEndpoint(0, 1, out c) != 0) return; string kimlik; c.GetId(out kimlik);
+        var s = (ISayac)SesKapisi.Ac(); ICihaz c; if (s.GetDefaultAudioEndpoint(0, 1, out c) != 0) return; string kimlik; c.GetId(out kimlik);
         Guid gi = typeof(IIstemci).GUID, gy = typeof(IYakala).GUID; object o; c.Activate(ref gi, 23, IntPtr.Zero, out o); var ist = (IIstemci)o;
         IntPtr b; ist.GetMixFormat(out b);
         int kanal = Marshal.ReadInt16(b, 2), hiz = Marshal.ReadInt32(b, 4), bit = Marshal.ReadInt16(b, 14);
